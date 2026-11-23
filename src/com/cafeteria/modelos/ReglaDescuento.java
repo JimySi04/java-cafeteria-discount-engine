@@ -1,4 +1,4 @@
-package com.cafeteria.modelo;
+package com.cafeteria.modelos;
 
 /**
  * Interfaz funcional que define el contrato para aplicar una regla de descuento.

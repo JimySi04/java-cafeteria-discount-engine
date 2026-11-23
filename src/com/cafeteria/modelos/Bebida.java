@@ -1,4 +1,4 @@
-package com.cafeteria.modelo;
+package com.cafeteria.modelos;
 
 /**
  * Representa una bebida de la cafeteria.

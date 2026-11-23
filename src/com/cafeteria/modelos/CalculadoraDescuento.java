@@ -1,4 +1,4 @@
-package com.cafeteria.modelo;
+package com.cafeteria.modelos;
 
 import java.util.Objects;
 

@@ -1,6 +1,6 @@
 # Proyecto Integrador Java - Gestión de Descuentos de Cafetería
 
-Aplicación de escritorio en **Java puro (sin frameworks externos)** desarrollada para la Actividad Evaluativa 4 de **Programación Orientada a Objetos II**. Integra diseño orientado a objetos, programación funcional, control de versiones con Git, interfaz gráfica en Swing y conexión a base de datos mediante JDBC.
+Aplicación de escritorio en **Java** desarrollada para la Actividad Evaluativa 4 de **Programación Orientada a Objetos II**. Integra diseño orientado a objetos, programación funcional, control de versiones con Git, interfaz gráfica en Swing y conexión a base de datos mediante JDBC.
 
 ---
 
@@ -12,7 +12,7 @@ El código se organiza por responsabilidades para garantizar **alta cohesión y 
 src/
 └── com/cafeteria/
     ├── App.java                          # Punto de entrada e inyección de dependencias
-    ├── modelo/                           # Unidad I y II: POO, SOLID (OCP) y Programación Funcional
+    ├── modelos/                          # Unidad I y II: POO, SOLID (OCP) y Programación Funcional
     │   ├── Producto.java                 # Clase base abstracta
     │   ├── Bebida.java                   # Subclase de Producto (herencia y polimorfismo)
     │   ├── Comida.java                   # Subclase de Producto (herencia y polimorfismo)
@@ -24,7 +24,7 @@ src/
     └── vista/                            # Unidad III: Interfaz Gráfica Swing y eventos
         └── VentanaCafeteria.java         # JFrame, JPanel, JTextField, JButton y JTextArea
 db/
-└── init.sql                              # Script SQL opcional para crear base de datos y tabla en MySQL
+└── Script_inicial.sql                    # Script SQL opcional para crear base de datos y tabla en MySQL
 ```
 
 ---
@@ -117,7 +117,7 @@ classDiagram
 ### 1. Diseño y Estructura (Unidad I)
 - **Herencia y polimorfismo:** `Bebida` y `Comida` heredan de `Producto` y sobrescriben `calcularPrecioFinal()` y `getCategoria()`.
 - **Principio SOLID (Abierto/Cerrado - OCP):** `CalculadoraDescuento` depende de la abstracción `ReglaDescuento`. Se pueden añadir nuevas reglas de descuento (mediante clases o expresiones lambda) sin modificar el código existente.
-- **Alta cohesión y bajo acoplamiento:** El paquete `modelo` no importa ninguna clase de `javax.swing` ni `java.sql`.
+- **Alta cohesión y bajo acoplamiento:** El paquete `modelos` no importa ninguna clase de `javax.swing` ni `java.sql`.
 
 ### 2. Lógica y Versiones (Unidad II)
 - **Interfaz funcional:** `ReglaDescuento` anotada con `@FunctionalInterface`.
@@ -129,7 +129,7 @@ classDiagram
 
 ### 3. Interfaz y Persistencia (Unidad III)
 - **GUI en Swing:** `VentanaCafeteria` (`JFrame` + `JPanel`) con `JTextField` para el monto total, `JButton("Calcular Descuento")` y `JTextArea` para resultados y mensajes de conexión.
-- **JDBC y excepciones (MySQL):** `ConexionBD` intenta conectarse a MySQL (`jdbc:mysql://localhost:3306/cafeteria_db`) al iniciar la aplicación usando `try-with-resources` para garantizar el cierre automático de `Connection`, `Statement`, `PreparedStatement` y `ResultSet`, capturando `SQLException` y mostrando un mensaje claro en el `JTextArea` si ocurre un error. Las credenciales se leen mediante variables de entorno (`DB_URL`, `DB_USER`, `DB_PASSWORD`) para no exponer contraseñas en el repositorio.
+- **JDBC y excepciones (MySQL):** `ConexionBD` intenta conectarse a MySQL (`jdbc:mysql://localhost:3306/cafeteria_db`) al iniciar la aplicación usando `try-with-resources` para garantizar el cierre automático de `Connection`, `Statement`, `PreparedStatement` y `ResultSet`, capturando `SQLException` y mostrando un mensaje claro en el `JTextArea` si ocurre un error. Las credenciales se leen desde variables de entorno (`DB_URL`, `DB_USER`, `DB_PASSWORD`) o desde un archivo local `.env` (ignorado en `.gitignore` para no exponer contraseñas; usa `.env.example` como plantilla).
 - **Eventos:** El `ActionListener` del botón lee el monto del `JTextField`, aplica la expresión lambda mediante `CalculadoraDescuento` y muestra el monto final en el `JTextArea`.
 
 ---
@@ -147,11 +147,15 @@ javac -encoding UTF-8 -d bin $files
 
 ### Ejecutar con conexión real a MySQL
 1. Descarga el driver oficial **MySQL Connector/J** (`mysql-connector-j-x.x.x.jar`) y colócalo en una carpeta `lib/` dentro del proyecto (los archivos `.jar` están ignorados en `.gitignore`).
-2. Opcionalmente ejecuta `db/init.sql` en tu servidor MySQL (la aplicación también intenta crear `cafeteria_db` y la tabla automáticamente).
-3. Configura tus credenciales de MySQL en la sesión de PowerShell (si tu usuario `root` tiene contraseña) y ejecuta:
+2. Opcionalmente ejecuta `db/Script_inicial.sql` en tu servidor MySQL (la aplicación también intenta crear `cafeteria_db` y la tabla automáticamente).
+3. Crea un archivo `.env` en la raíz del proyecto a partir de `.env.example` con tu usuario y contraseña de MySQL:
+```env
+DB_URL=jdbc:mysql://localhost:3306/cafeteria_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+DB_USER=root
+DB_PASSWORD=tu_password
+```
+4. Ejecuta la aplicación desde VS Code (**Run Java**) o desde PowerShell:
 ```powershell
-$env:DB_USER="root"
-$env:DB_PASSWORD="tu_password"
 java -cp "bin;lib\*" com.cafeteria.App
 ```
 

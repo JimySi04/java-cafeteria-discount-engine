@@ -1,6 +1,6 @@
 package com.cafeteria;
 
-import com.cafeteria.modelo.CalculadoraDescuento;
+import com.cafeteria.modelos.CalculadoraDescuento;
 import com.cafeteria.persistencia.ConexionBD;
 import com.cafeteria.vista.VentanaCafeteria;
 

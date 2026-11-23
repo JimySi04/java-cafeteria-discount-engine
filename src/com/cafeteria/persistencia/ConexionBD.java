@@ -1,12 +1,19 @@
 package com.cafeteria.persistencia;
 
-import com.cafeteria.modelo.ResultadoDescuento;
+import com.cafeteria.modelos.ResultadoDescuento;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Gestiona la conexion JDBC a la base de datos local en MySQL y las operaciones
@@ -29,14 +36,19 @@ public class ConexionBD {
     private final String password;
 
     /**
-     * Crea la configuracion tomando las variables de entorno DB_URL, DB_USER y DB_PASSWORD
-     * si estan definidas; en caso contrario utiliza los valores locales por defecto.
+     * Crea la configuracion tomando las variables DB_URL, DB_USER y DB_PASSWORD
+     * desde las variables de entorno del sistema o, en su defecto, desde un archivo local .env;
+     * si no estan definidas utiliza los valores locales por defecto.
      */
     public ConexionBD() {
+        this(cargarArchivoEnv(".env"));
+    }
+
+    private ConexionBD(Map<String, String> envArchivo) {
         this(
-                obtenerVariable("DB_URL", URL_DEFECTO),
-                obtenerVariable("DB_USER", USUARIO_DEFECTO),
-                obtenerVariable("DB_PASSWORD", PASSWORD_DEFECTO)
+                obtenerConfiguracion("DB_URL", envArchivo, URL_DEFECTO),
+                obtenerConfiguracion("DB_USER", envArchivo, USUARIO_DEFECTO),
+                obtenerConfiguracion("DB_PASSWORD", envArchivo, PASSWORD_DEFECTO)
         );
     }
 
@@ -46,9 +58,54 @@ public class ConexionBD {
         this.password = password;
     }
 
-    private static String obtenerVariable(String nombre, String valorDefecto) {
-        String valor = System.getenv(nombre);
-        return (valor != null && !valor.trim().isEmpty()) ? valor.trim() : valorDefecto;
+    private static String obtenerConfiguracion(String nombre, Map<String, String> envArchivo, String valorDefecto) {
+        String valorSistema = System.getenv(nombre);
+        if (valorSistema != null && !valorSistema.trim().isEmpty()) {
+            return valorSistema.trim();
+        }
+        if (envArchivo.containsKey(nombre)) {
+            return envArchivo.get(nombre);
+        }
+        return valorDefecto;
+    }
+
+    /**
+     * Lee pares CLAVE=VALOR desde un archivo .env en Java puro (sin librerias externas).
+     * Ignora lineas vacias y comentarios iniciados con '#'.
+     */
+    static Map<String, String> cargarArchivoEnv(String rutaArchivo) {
+        Map<String, String> valores = new HashMap<>();
+        Path ruta = Paths.get(rutaArchivo);
+        if (!Files.isRegularFile(ruta)) {
+            return valores;
+        }
+        try {
+            for (String linea : Files.readAllLines(ruta, StandardCharsets.UTF_8)) {
+                String limpia = linea.trim();
+                if (limpia.isEmpty() || limpia.startsWith("#")) {
+                    continue;
+                }
+                int separador = limpia.indexOf('=');
+                if (separador <= 0) {
+                    continue;
+                }
+                String clave = limpia.substring(0, separador).trim();
+                String valor = limpiarComillas(limpia.substring(separador + 1).trim());
+                valores.put(clave, valor);
+            }
+        } catch (IOException ignored) {
+            // Si el .env no puede leerse, se continua con los valores por defecto.
+        }
+        return valores;
+    }
+
+    private static String limpiarComillas(String valor) {
+        if (valor.length() >= 2
+                && ((valor.startsWith("\"") && valor.endsWith("\""))
+                || (valor.startsWith("'") && valor.endsWith("'")))) {
+            return valor.substring(1, valor.length() - 1);
+        }
+        return valor;
     }
 
     /**

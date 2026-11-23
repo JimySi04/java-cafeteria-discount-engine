@@ -1,3 +1,6 @@
+# Variables de entorno locales (no subir credenciales reales)
+.env
+
 # Archivos compilados y drivers JDBC locales
 bin/
 out/

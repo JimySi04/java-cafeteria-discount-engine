@@ -1,4 +1,4 @@
-package com.cafeteria.modelo;
+package com.cafeteria.modelos;
 
 /**
  * Objeto inmutable que encapsula el resultado del calculo de un descuento.

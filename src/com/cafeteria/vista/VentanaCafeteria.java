@@ -1,11 +1,11 @@
 package com.cafeteria.vista;
 
-import com.cafeteria.modelo.Bebida;
-import com.cafeteria.modelo.CalculadoraDescuento;
-import com.cafeteria.modelo.Comida;
-import com.cafeteria.modelo.Producto;
-import com.cafeteria.modelo.ReglaDescuento;
-import com.cafeteria.modelo.ResultadoDescuento;
+import com.cafeteria.modelos.Bebida;
+import com.cafeteria.modelos.CalculadoraDescuento;
+import com.cafeteria.modelos.Comida;
+import com.cafeteria.modelos.Producto;
+import com.cafeteria.modelos.ReglaDescuento;
+import com.cafeteria.modelos.ResultadoDescuento;
 import com.cafeteria.persistencia.ConexionBD;
 
 import javax.swing.BorderFactory;
