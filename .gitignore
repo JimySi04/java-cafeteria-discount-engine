@@ -1,12 +1,15 @@
 # Variables de entorno locales (no subir credenciales reales)
 .env
 
-# Archivos compilados y drivers JDBC locales
+# Salida de compilacion Maven, archivos compilados y drivers locales
+target/
 bin/
 out/
 lib/
 *.class
 *.jar
+*.rar
+*.zip
 
 # Archivos de IDEs y sistema operativo
 .idea/

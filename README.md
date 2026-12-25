@@ -1,35 +1,55 @@
-# Proyecto Integrador Java - Gestión de Descuentos de Cafetería
+# Java Cafeteria Discount Engine
 
-Aplicación de escritorio en **Java** desarrollada para la Actividad Evaluativa 4 de **Programación Orientada a Objetos II**. Integra diseño orientado a objetos, programación funcional, control de versiones con Git, interfaz gráfica en Swing y conexión a base de datos mediante JDBC.
+[![Java CI (Maven)](https://github.com/JimySi04/java-cafeteria-discount-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/JimySi04/java-cafeteria-discount-engine/actions/workflows/ci.yml)
+
+Aplicación de escritorio y motor extensible de reglas de descuento en **Java**, diseñada con arquitectura en capas, principios **SOLID (Open/Closed)**, programación funcional (`@FunctionalInterface` y expresiones lambda), interfaz gráfica en **Java Swing**, persistencia segura en **MySQL vía JDBC** y pruebas unitarias automatizadas con **Maven + JUnit 5**.
 
 ---
 
-## Arquitectura del Proyecto
+## Características principales
 
-El código se organiza por responsabilidades para garantizar **alta cohesión y bajo acoplamiento** (la lógica de negocio y la persistencia están completamente desacopladas de la interfaz gráfica):
+- **Arquitectura desacoplada en capas:** dominio (`modelos/`), persistencia (`persistencia/`) y presentación (`vista/`) ensamblados mediante inyección de dependencias en `App.java`.
+- **Principio Abierto/Cerrado (OCP) con programación funcional:** el servicio `CalculadoraDescuento` acepta cualquier estrategia `ReglaDescuento` (lambdas o clases concretas) sin modificar el motor de cálculo.
+- **Modelado Orientado a Objetos:** jerarquía polimórfica basada en `Producto` (`Bebida` y `Comida`) y DTO inmutable `ResultadoDescuento`.
+- **Persistencia segura con JDBC:** conexión a MySQL utilizando `PreparedStatement`, cierre automático de recursos (`try-with-resources`), manejo controlado de `SQLException` y carga de credenciales vía variables de entorno o archivo local `.env` (sin credenciales hardcodeadas).
+- **Calidad automatizada:** gestión de dependencias con **Maven**, suite de pruebas unitarias con **JUnit 5** e integración continua en **GitHub Actions**.
+
+---
+
+## Arquitectura del proyecto
 
 ```text
-src/
-└── com/cafeteria/
-    ├── App.java                          # Punto de entrada e inyección de dependencias
-    ├── modelos/                          # Unidad I y II: POO, SOLID (OCP) y Programación Funcional
-    │   ├── Producto.java                 # Clase base abstracta
-    │   ├── Bebida.java                   # Subclase de Producto (herencia y polimorfismo)
-    │   ├── Comida.java                   # Subclase de Producto (herencia y polimorfismo)
-    │   ├── ReglaDescuento.java           # @FunctionalInterface para estrategias de descuento
-    │   ├── ResultadoDescuento.java       # DTO inmutable con el resultado del cálculo
-    │   └── CalculadoraDescuento.java     # Motor de cálculo abierto a extensión (OCP) con lambdas
-    ├── persistencia/                     # Unidad III: JDBC y manejo de excepciones
-    │   └── ConexionBD.java               # Conexión MySQL con try-with-resources y SQLException
-    └── vista/                            # Unidad III: Interfaz Gráfica Swing y eventos
-        └── VentanaCafeteria.java         # JFrame, JPanel, JTextField, JButton y JTextArea
-db/
-└── Script_inicial.sql                    # Script SQL opcional para crear base de datos y tabla en MySQL
+java-cafeteria-discount-engine/
+├── pom.xml                                                 # Configuración Maven (Java 17+, MySQL JDBC, JUnit 5)
+├── .env.example                                            # Plantilla de configuración de base de datos
+├── .github/workflows/ci.yml                                # Pipeline CI en GitHub Actions (mvn test)
+├── db/
+│   └── Script_inicial.sql                                  # Script SQL opcional para crear base de datos y tabla
+└── src/
+    ├── main/java/com/cafeteria/
+    │   ├── App.java                                        # Punto de entrada e inyección de dependencias
+    │   ├── modelos/                                        # Lógica de negocio pura (POO, SOLID/OCP, lambdas)
+    │   │   ├── Producto.java                               # Clase base abstracta con validaciones
+    │   │   ├── Bebida.java                                 # Subclase polimórfica por tamaño
+    │   │   ├── Comida.java                                 # Subclase polimórfica por preparación
+    │   │   ├── ReglaDescuento.java                         # @FunctionalInterface (Strategy)
+    │   │   ├── ResultadoDescuento.java                     # DTO inmutable con el resultado del cálculo
+    │   │   └── CalculadoraDescuento.java                   # Motor extensible de descuentos (OCP)
+    │   ├── persistencia/
+    │   │   └── ConexionBD.java                             # Capa JDBC MySQL + lector de .env
+    │   └── vista/
+    │       └── VentanaCafeteria.java                       # Interfaz gráfica en Java Swing
+    └── test/java/com/cafeteria/
+        ├── modelos/
+        │   ├── ProductoTest.java                           # Pruebas de herencia, polimorfismo e invariantes
+        │   └── CalculadoraDescuentoTest.java               # Pruebas de reglas estándar, OCP y casos borde
+        └── persistencia/
+            └── ConexionBDEnvTest.java                      # Pruebas de lectura de configuración .env
 ```
 
 ---
 
-## Diagrama de Clases (UML)
+## Diagrama de clases (UML)
 
 ```mermaid
 classDiagram
@@ -68,23 +88,17 @@ classDiagram
         -double descuentoAplicado
         -double montoFinal
         -String nombreRegla
-        +getMontoOriginal() double
-        +getDescuentoAplicado() double
-        +getMontoFinal() double
-        +getNombreRegla() String
+        +tieneDescuento() boolean
     }
 
     class CalculadoraDescuento {
         +REGLA_ESTANDAR$ ReglaDescuento
         +REGLA_CLIENTE_FRECUENTE$ ReglaDescuento
-        -ReglaDescuento reglaActiva
         +calcular(double montoTotal) ResultadoDescuento
         +calcularConRegla(double, ReglaDescuento, String) ResultadoDescuento
     }
 
     class ConexionBD {
-        +URL_DEFECTO$ String
-        +USUARIO_DEFECTO$ String
         -String urlConexion
         -String usuario
         -String password
@@ -95,72 +109,63 @@ classDiagram
     class VentanaCafeteria {
         -CalculadoraDescuento calculadora
         -ConexionBD conexionBD
-        -JTextField txtMontoTotal
-        -JButton btnCalcular
-        -JTextArea txtAreaResultado
     }
 
     Producto <|-- Bebida
     Producto <|-- Comida
-    CalculadoraDescuento --> ReglaDescuento : usa (OCP)
+    CalculadoraDescuento --> ReglaDescuento : usa
     CalculadoraDescuento ..> ResultadoDescuento : crea
     ConexionBD ..> ResultadoDescuento : persiste
-    VentanaCafeteria --> CalculadoraDescuento : delega lógica
-    VentanaCafeteria --> ConexionBD : consulta/registra
-    VentanaCafeteria ..> Producto : muestra catálogo
+    VentanaCafeteria --> CalculadoraDescuento : delega
+    VentanaCafeteria --> ConexionBD : delega
 ```
 
 ---
 
-## Cumplimiento de Requisitos por Unidad
+## Requisitos
 
-### 1. Diseño y Estructura (Unidad I)
-- **Herencia y polimorfismo:** `Bebida` y `Comida` heredan de `Producto` y sobrescriben `calcularPrecioFinal()` y `getCategoria()`.
-- **Principio SOLID (Abierto/Cerrado - OCP):** `CalculadoraDescuento` depende de la abstracción `ReglaDescuento`. Se pueden añadir nuevas reglas de descuento (mediante clases o expresiones lambda) sin modificar el código existente.
-- **Alta cohesión y bajo acoplamiento:** El paquete `modelos` no importa ninguna clase de `javax.swing` ni `java.sql`.
-
-### 2. Lógica y Versiones (Unidad II)
-- **Interfaz funcional:** `ReglaDescuento` anotada con `@FunctionalInterface`.
-- **Expresión lambda:**
-  ```java
-  ReglaDescuento REGLA_ESTANDAR = montoTotal -> (montoTotal > 10.0) ? montoTotal * 0.15 : 0.0;
-  ```
-- **Control de versiones (Git):** Historial con commits semánticos incrementales por módulo (modelo, lógica funcional, persistencia JDBC, vista Swing y documentación).
-
-### 3. Interfaz y Persistencia (Unidad III)
-- **GUI en Swing:** `VentanaCafeteria` (`JFrame` + `JPanel`) con `JTextField` para el monto total, `JButton("Calcular Descuento")` y `JTextArea` para resultados y mensajes de conexión.
-- **JDBC y excepciones (MySQL):** `ConexionBD` intenta conectarse a MySQL (`jdbc:mysql://localhost:3306/cafeteria_db`) al iniciar la aplicación usando `try-with-resources` para garantizar el cierre automático de `Connection`, `Statement`, `PreparedStatement` y `ResultSet`, capturando `SQLException` y mostrando un mensaje claro en el `JTextArea` si ocurre un error. Las credenciales se leen desde variables de entorno (`DB_URL`, `DB_USER`, `DB_PASSWORD`) o desde un archivo local `.env` (ignorado en `.gitignore` para no exponer contraseñas; usa `.env.example` como plantilla).
-- **Eventos:** El `ActionListener` del botón lee el monto del `JTextField`, aplica la expresión lambda mediante `CalculadoraDescuento` y muestra el monto final en el `JTextArea`.
+- **Java JDK 17 o superior** (verificado con JDK 21 y JDK 25 LTS).
+- **Apache Maven 3.9+**.
+- **MySQL 8+** *(opcional: el cálculo de descuentos y todas las pruebas unitarias funcionan sin necesidad de tener MySQL activo).*
 
 ---
 
-## Compilación y Ejecución
+## Configuración de base de datos (opcional)
 
-Requisitos: **JDK 11 o superior** (probado con JDK 25) y **MySQL** (opcionalmente con el driver `mysql-connector-j.jar`).
+1. Copia `.env.example` a `.env` en la raíz del proyecto y completa tus credenciales locales:
+   ```env
+   DB_URL=jdbc:mysql://localhost:3306/cafeteria_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+   DB_USER=root
+   DB_PASSWORD=tu_password_local
+   ```
+2. *(Opcional)* Ejecuta `db/Script_inicial.sql` en MySQL — la aplicación también crea automáticamente la tabla `historial_descuentos` al verificar la conexión.
 
-### Compilar (PowerShell)
-```powershell
-mkdir -Force bin | Out-Null
-$files = Get-ChildItem -Path src -Recurse -Filter *.java | ForEach-Object { $_.FullName }
-javac -encoding UTF-8 -d bin $files
+---
+
+## Compilación, pruebas y ejecución
+
+### Ejecutar pruebas unitarias (JUnit 5)
+```bash
+mvn test
 ```
 
-### Ejecutar con conexión real a MySQL
-1. Descarga el driver oficial **MySQL Connector/J** (`mysql-connector-j-x.x.x.jar`) y colócalo en una carpeta `lib/` dentro del proyecto (los archivos `.jar` están ignorados en `.gitignore`).
-2. Opcionalmente ejecuta `db/Script_inicial.sql` en tu servidor MySQL (la aplicación también intenta crear `cafeteria_db` y la tabla automáticamente).
-3. Crea un archivo `.env` en la raíz del proyecto a partir de `.env.example` con tu usuario y contraseña de MySQL:
-```env
-DB_URL=jdbc:mysql://localhost:3306/cafeteria_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
-DB_USER=root
-DB_PASSWORD=tu_password
-```
-4. Ejecuta la aplicación desde VS Code (**Run Java**) o desde PowerShell:
-```powershell
-java -cp "bin;lib\*" com.cafeteria.App
+### Ejecutar la aplicación de escritorio (Swing)
+```bash
+mvn compile exec:java
 ```
 
-### Ejecutar sin driver externo (para probar el manejo de `SQLException`)
-```powershell
-java -cp bin com.cafeteria.App
+### Empaquetar el proyecto
+```bash
+mvn package
 ```
-> Sin el driver en el classpath (o con el servicio MySQL detenido), la aplicación captura la `SQLException` de forma controlada, muestra el error en el `JTextArea` y permite seguir calculando descuentos normalmente.
+
+---
+
+## Tecnologías utilizadas
+
+- **Java 17+** (POO, `@FunctionalInterface`, expresiones lambda, `java.nio.file`)
+- **Apache Maven** (gestión de dependencias y ciclo de construcción)
+- **JUnit 5 (Jupiter)** (pruebas unitarias)
+- **Java Swing** (interfaz gráfica de escritorio)
+- **JDBC + MySQL Connector/J** (`PreparedStatement`, `try-with-resources`)
+- **GitHub Actions** (integración continua)
